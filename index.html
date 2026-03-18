@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>神経衰弱（1〜13 & 1〜8）</title>
+<style>
+  body {
+    font-family: sans-serif;
+    text-align: center;
+    padding: 20px;
+  }
+  h1 {
+    margin-bottom: 10px;
+  }
+  h2 {
+    margin-top: 10px;
+    margin-bottom: 10px;
+  }
+
+  /* ★ セクション間の余白を大幅に増やす（60px → 180px） */
+  .section {
+    margin-bottom: 180px;
+  }
+
+  .controls {
+    margin-bottom: 10px;
+  }
+  .restartBtn {
+    font-size: 16px;
+    padding: 6px 16px;
+  }
+  .gameBoard {
+    display: grid;
+    grid-template-columns: repeat(7, 60px);
+    grid-gap: 10px;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .gameBoard.small {
+    grid-template-columns: repeat(6, 60px);
+  }
+  .card {
+    width: 60px;
+    height: 80px;
+    border: 1px solid #333;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    cursor: pointer;
+    background-color: #2e7d32;
+    color: transparent;
+    user-select: none;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .card.open {
+    background-color: #ffffff;
+    color: #000000;
+    cursor: default;
+  }
+  .card.matched {
+    background-color: #bdbdbd;
+    color: #000000;
+    cursor: default;
+  }
+  .message {
+    margin-top: 10px;
+    font-size: 20px;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<h1>神経衰弱</h1>
+
+<!-- 1〜13（標準） -->
+<div class="section" id="sec13">
+  <h2>1〜13（標準）</h2>
+  <div class="controls">
+    <button class="restartBtn" id="restart13">最初から</button>
+  </div>
+  <div class="gameBoard" id="board13"></div>
+  <div class="message" id="msg13"></div>
+</div>
+
+<!-- 1〜8（かんたん） -->
+<div class="section" id="sec8">
+  <h2>1〜8（かんたん）</h2>
+  <div class="controls">
+    <button class="restartBtn" id="restart8">最初から</button>
+  </div>
+  <div class="gameBoard small" id="board8"></div>
+  <div class="message" id="msg8"></div>
+</div>
+
+<script>
+// 共通ロジックを関数化
+function createMemoryGame(boardId, msgId, restartId, maxNumber) {
+  const board = document.getElementById(boardId);
+  const msg = document.getElementById(msgId);
+  const restartBtn = document.getElementById(restartId);
+
+  let cards = [];
+  let firstCard = null;
+  let secondCard = null;
+  let lockBoard = false;
+  let matchedCount = 0;
+
+  function initGame() {
+    cards = [];
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+    matchedCount = 0;
+    msg.textContent = "";
+
+    const numbers = [];
+    for (let i = 1; i <= maxNumber; i++) {
+      numbers.push(i);
+      numbers.push(i);
+    }
+
+    for (let i = numbers.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
+    }
+
+    board.innerHTML = "";
+    numbers.forEach((num, index) => {
+      const card = document.createElement("div");
+      card.classList.add("card");
+      card.dataset.value = num;
+      card.dataset.index = index;
+      card.textContent = num;
+      card.addEventListener("click", onCardClick);
+      board.appendChild(card);
+      cards.push(card);
+    });
+  }
+
+  function onCardClick(e) {
+    if (lockBoard) return;
+
+    const card = e.currentTarget;
+    if (card.classList.contains("open") || card.classList.contains("matched")) {
+      return;
+    }
+
+    card.classList.add("open");
+
+    if (!firstCard) {
+      firstCard = card;
+      return;
+    }
+
+    if (card === firstCard) return;
+
+    secondCard = card;
+    lockBoard = true;
+
+    checkMatch();
+  }
+
+  function checkMatch() {
+    const isMatch = firstCard.dataset.value === secondCard.dataset.value;
+
+    if (isMatch) {
+      firstCard.classList.add("matched");
+      secondCard.classList.add("matched");
+      matchedCount += 2;
+      resetTurn();
+
+      if (matchedCount === cards.length) {
+        msg.textContent = "おめでとう！全部そろいました！";
+      }
+    } else {
+      setTimeout(() => {
+        firstCard.classList.remove("open");
+        secondCard.classList.remove("open");
+        resetTurn();
+      }, 800);
+    }
+  }
+
+  function resetTurn() {
+    [firstCard, secondCard] = [null, null];
+    lockBoard = false;
+  }
+
+  restartBtn.addEventListener("click", initGame);
+
+  initGame();
+}
+
+// 1〜13版
+createMemoryGame("board13", "msg13", "restart13", 13);
+// 1〜8版
+createMemoryGame("board8", "msg8", "restart8", 8);
+</script>
+
+</body>
+</html>
